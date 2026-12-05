@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { AnimatePresence, motion, useInView } from "motion/react";
-import { Check, FileCode2, FileImage, FileText, FolderDown, Heart, MessageSquareText } from "lucide-react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { Check, FileCode2, FileImage, FileText, FolderDown, MessageSquareText } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AdobeAppIcon, FigmaLogo } from "./ui/BrandIcons";
 import { process } from "../lib/data";
@@ -10,55 +10,124 @@ import SectionHeader from "./ui/SectionHeader";
 
 const STEP_MS = 5200;
 
+const moodboards = [
+  { src: "/process/moodboard-1.jpg", alt: "Vintage Mood color palette and photography moodboard" },
+  { src: "/process/moodboard-2.jpg", alt: "Editorial collage moodboard with portrait and retro radio" },
+  { src: "/process/moodboard-3.jpg", alt: "Muted Palette color swatches, camera and typography moodboard" },
+];
+
+const REST_SLOTS = [
+  { x: "0%", y: 0, rotate: -1.5, scale: 1, opacity: 1, zIndex: 30 },
+  { x: "18%", y: 8, rotate: 5.5, scale: 0.93, opacity: 0.96, zIndex: 20 },
+  { x: "-18%", y: 12, rotate: -6.5, scale: 0.87, opacity: 0.92, zIndex: 10 },
+];
+
+const PEEL_SLOTS = [
+  { x: "74%", y: -12, rotate: 10, scale: 0.94, opacity: 1, zIndex: 30 },
+  { x: "-28%", y: 4, rotate: 1.5, scale: 0.96, opacity: 0.98, zIndex: 20 },
+  { x: "-38%", y: 10, rotate: -4.5, scale: 0.9, opacity: 0.94, zIndex: 10 },
+];
+
 function Moodboard() {
-  const tiles = [
-    { c: "#f6c9d2", span: "row-span-2" },
-    { img: "/work/skincare.jpg" },
-    { c: "#f8cdb8" },
-    { img: "/work/morqo.png", span: "col-span-2" },
-    { c: "#2d1422", text: "Aa" },
-    { c: "#fbe7b5" },
-    { c: "#fffbfa" },
-  ];
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { margin: "-15% 0px" });
+  const reduced = useReducedMotion();
+  const [order, setOrder] = useState<[number, number, number]>([0, 1, 2]);
+  const [phase, setPhase] = useState<"rest" | "peel">("rest");
+
+  useEffect(() => {
+    if (!inView) return;
+    if (phase === "rest") {
+      if (reduced) return;
+      const id = window.setTimeout(() => setPhase("peel"), 1250);
+      return () => window.clearTimeout(id);
+    }
+    const id = window.setTimeout(() => {
+      setOrder(([a, b, c]) => [b, c, a]);
+      setPhase("rest");
+    }, 480);
+    return () => window.clearTimeout(id);
+  }, [phase, inView, reduced]);
+
+  const shuffleNow = () => {
+    if (phase === "rest") setPhase("peel");
+  };
+
   return (
-    <div className="grid h-full grid-cols-3 grid-rows-3 gap-3">
-      {tiles.map((t, i) => (
-        <motion.div
-          key={i}
-          className={`relative overflow-hidden rounded-2xl ${t.span ?? ""}`}
-          style={{ background: t.c }}
-          initial={{ opacity: 0, scale: 0.6, rotate: i % 2 ? 6 : -6 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 220, damping: 18, delay: i * 0.07 }}
-        >
-          {t.img && <Image src={t.img} alt="" fill sizes="240px" className="object-cover" />}
-          {t.text && <span className="absolute inset-0 grid place-items-center font-display text-4xl italic text-blush-100">{t.text}</span>}        </motion.div>
-      ))}
+    <div
+      ref={ref}
+      onClick={shuffleNow}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          shuffleNow();
+        }
+      }}
+      aria-label="Shuffle moodboard cards"
+      className="relative flex h-full cursor-pointer items-center justify-center select-none"
+    >
+      {moodboards.map((card, cardIdx) => {
+        const slot = order.indexOf(cardIdx);
+        const pose = (phase === "peel" ? PEEL_SLOTS : REST_SLOTS)[slot];
+        return (
+          <motion.div
+            key={card.src}
+            className="absolute aspect-[412/594] h-[78%] overflow-hidden rounded-[22px] bg-[#f9f1ee] shadow-[0_24px_44px_-24px_rgba(45,20,34,0.5)] ring-1 ring-ink/10"
+            style={{ zIndex: pose.zIndex }}
+            initial={false}
+            animate={{
+              x: pose.x,
+              y: pose.y,
+              rotate: pose.rotate,
+              scale: pose.scale,
+              opacity: pose.opacity,
+            }}
+            transition={{
+              type: "spring",
+              stiffness: phase === "peel" ? 135 : 105,
+              damping: phase === "peel" ? 21 : 19,
+              mass: 0.95,
+            }}
+          >
+            <Image
+              src={card.src}
+              alt={card.alt}
+              fill
+              sizes="(max-width: 768px) 180px, 260px"
+              className="scale-[1.02] object-cover"
+              priority
+            />
+          </motion.div>
+        );
+      })}
     </div>
   );
 }
 
 function Concepts() {
-  const routes = ["avera", "solara", "goodeats"];
+  const tiles = [
+    { img: "/services/recola-lineup.jpg", alt: "Recola packaging concept", span: "row-span-2" },
+    { img: "/work/skincare.jpg", alt: "NuviàCare skincare brand concept" },
+    { img: "/services/logo-avera.jpg", alt: "Avera logo concept" },
+    { img: "/work/morqo.png", alt: "Morqo furniture brand identity concept", span: "col-span-2" },
+    { img: "/services/logo-solara.jpg", alt: "Solara logo concept" },
+    { img: "/services/logo-goodeats.jpg", alt: "GoodEats logo concept" },
+    { img: "/work/fashion.jpg", alt: "Olivine fashion brand concept" },
+  ];
   return (
-    <div className="relative flex h-full items-center justify-center">
-      {routes.map((logo, i) => (
+    <div className="grid h-full grid-cols-3 grid-rows-3 gap-3">
+      {tiles.map((t, i) => (
         <motion.div
-          key={logo}
-          className="absolute flex h-[58%] w-[40%] items-center justify-center rounded-2xl bg-[#f4f1ea] p-6 shadow-[0_20px_40px_-28px_rgba(45,20,34,0.45)] ring-1 ring-black/5"
-          initial={{ rotate: 0, x: 0, opacity: 0, y: 30 }}
-          animate={{ rotate: (i - 1) * 7, x: `${(i - 1) * 64}%`, y: i === 1 ? -12 : 0, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 140, damping: 16, delay: 0.1 + i * 0.08 }}
-          style={{ zIndex: i === 1 ? 3 : 1 }}
+          key={t.img}
+          className={`relative overflow-hidden rounded-2xl bg-paper shadow-[0_12px_26px_-18px_rgba(45,20,34,0.4)] ring-1 ring-black/5 ${t.span ?? ""}`}
+          initial={{ opacity: 0, scale: 0.72, rotate: i % 2 ? 5 : -5 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 220, damping: 18, delay: i * 0.06 }}
+          whileHover={{ scale: 1.03 }}
         >
-          <div className="relative h-full w-full">
-            <Image src={`/logos/${logo}.png`} alt={`${logo} logo concept`} fill sizes="200px" className="object-contain" />
-          </div>
-          {i === 1 && (
-            <span className="absolute -top-3 right-3 grid h-7 w-7 place-items-center rounded-full bg-rose-500 text-white shadow">
-              <Heart className="h-3.5 w-3.5 fill-white" />
-            </span>
-          )}
+          <Image src={t.img} alt={t.alt} fill sizes="260px" className="object-cover" />
         </motion.div>
       ))}
     </div>

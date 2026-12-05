@@ -27,7 +27,7 @@ function ProjectCard({ project }: { project: Project }) {
             className="object-cover transition-transform duration-[1.2s] ease-out-soft group-hover:scale-[1.06]"
           />
           <span className="absolute bottom-4 left-4 flex translate-y-3 items-center gap-2 rounded-full bg-paper px-4 py-2 text-sm text-ink opacity-0 shadow-lg transition-all duration-500 ease-out-soft group-hover:translate-y-0 group-hover:opacity-100">
-            View on Behance <ArrowUpRight className="h-4 w-4 text-rose-600" />
+            {project.url.includes("dribbble.com") ? "View on Dribbble" : "View on Behance"} <ArrowUpRight className="h-4 w-4 text-rose-600" />
           </span>
         </div>
       <div className="mt-5 px-1">
